@@ -1,0 +1,18 @@
+services:
+  typewriter-speed-test:
+    build: .
+    environment:
+      REDIS_URL: redis://typewriter-storage:6379
+    ports:
+      - "8080:3000"
+    depends_on:
+      - typewriter-storage
+
+  typewriter-storage:
+    image: redis:7-alpine
+    volumes:
+      - typewriter-storage-data:/data
+    command: redis-server --appendonly yes
+
+volumes:
+  typewriter-storage-data:
