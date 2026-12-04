@@ -92,4 +92,4 @@ jobs:
           ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" \
             -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
             "$SSH_USER@$SSH_HOST" \
-            "git -c safe.directory='$DEPLOY_PATH' -C '$DEPLOY_PATH' switch main && git -c safe.directory='$DEPLOY_PATH' -C '$DEPLOY_PATH' pull --ff-only origin main && cd '$DEPLOY_PATH' && docker compose up -d --build --remove-orphans"
+            "sudo -n chown -R ubuntu:ubuntu '$DEPLOY_PATH' && git -C '$DEPLOY_PATH' switch main && git -C '$DEPLOY_PATH' pull --ff-only origin main && cd '$DEPLOY_PATH' && docker compose up -d --build --remove-orphans"
