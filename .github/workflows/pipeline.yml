@@ -93,10 +93,5 @@ jobs:
 
           ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" \
             -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            "$SSH_USER@$SSH_HOST" "mkdir -p '$DEPLOY_PATH'"
-
-          tar -czf - Dockerfile docker-compose.yml package.json server.js "Typewriter Speed Test.html" |
-            ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" \
-              -o BatchMode=yes -o StrictHostKeyChecking=yes \
-              "$SSH_USER@$SSH_HOST" \
-              "tar -xzf - -C '$DEPLOY_PATH' && cd '$DEPLOY_PATH' && docker compose up -d --build --remove-orphans"
+            "$SSH_USER@$SSH_HOST" \
+            "git -C '$DEPLOY_PATH' switch main && git -C '$DEPLOY_PATH' pull --ff-only origin main && cd '$DEPLOY_PATH' && docker compose up -d --build --remove-orphans"
