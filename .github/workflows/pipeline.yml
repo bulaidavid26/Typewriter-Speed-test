@@ -57,7 +57,7 @@ jobs:
 
   deploy:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Deploy over SSH
@@ -66,15 +66,14 @@ jobs:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
           DEPLOY_PATH: /var/www/app/Typewriter-Speed-test
         run: |
           set -euo pipefail
 
-          for name in SSH_HOST SSH_USER SSH_PORT SSH_PRIVATE_KEY SSH_KNOWN_HOSTS DEPLOY_PATH; do
+          for name in SSH_HOST SSH_USER SSH_PORT SSH_KEY DEPLOY_PATH; do
             if [[ -z "${!name}" ]]; then
-              echo "Missing required GitHub Actions secret: $name" >&2
+              echo "Missing required GitHub Actions secret or setting: $name" >&2
               exit 1
             fi
           done
@@ -87,11 +86,10 @@ jobs:
           [[ "$DEPLOY_PATH" != *..* ]]
 
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
 
           ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" \
-            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
             "$SSH_USER@$SSH_HOST" \
             "git -C '$DEPLOY_PATH' switch main && git -C '$DEPLOY_PATH' pull --ff-only origin main && cd '$DEPLOY_PATH' && docker compose up -d --build --remove-orphans"
