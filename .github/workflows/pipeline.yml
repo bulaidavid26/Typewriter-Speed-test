@@ -101,9 +101,9 @@ jobs:
           cd "$deploy_path"
 
           if docker compose version >/dev/null 2>&1; then
-            docker compose up -d --build --remove-orphans
+            sudo -n docker compose up -d --build --remove-orphans
           elif command -v docker-compose >/dev/null 2>&1; then
-            docker-compose up -d --build --remove-orphans
+            sudo -n docker-compose up -d --build --remove-orphans
           else
             echo "Docker Compose is not installed on the deployment server" >&2
             exit 127
