@@ -68,7 +68,7 @@ jobs:
           SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/typewriter-speed-test' }}
+          DEPLOY_PATH: /var/www/app/Typewriter-Speed-test
         run: |
           set -euo pipefail
 
