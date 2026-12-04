@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Typewriter Speed Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Bricolage+Grotesque:wght@500;800&display=swap">
+<style>
+:root{
+  --bg:#d9e4dc;--panel:#eef4ef;--ink:#16302a;--dim:#7c9489;--bad:#c0245a;--badbg:#f6d3df;--accent:#1f6f5c;--line:#b3c7bb;
+  --mono:"Courier Prime","Courier New",monospace;--head:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#0f1f1a;--panel:#162822;--ink:#dcebe3;--dim:#5f7a6e;--bad:#ff7aa2;--badbg:#4a1f31;--accent:#6fd1b0;--line:#2a443b;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0f1f1a;--panel:#162822;--ink:#dcebe3;--dim:#5f7a6e;--bad:#ff7aa2;--badbg:#4a1f31;--accent:#6fd1b0;--line:#2a443b;color-scheme:dark}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--mono);display:flex;justify-content:center;padding:clamp(16px,5vw,56px) 16px}
+main{width:100%;max-width:880px}
+header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:baseline;margin-bottom:28px}
+h1{font-family:var(--head);font-weight:800;font-size:clamp(1.8rem,5vw,2.8rem);letter-spacing:-.03em;margin:0}
+.modes{display:flex;gap:6px}
+.modes button,.again{font:inherit;color:var(--ink);background:transparent;border:1.5px solid var(--line);padding:6px 14px;border-radius:2px;cursor:pointer}
+.modes button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.stats{display:flex;gap:32px;margin-bottom:14px;font-size:1.05rem;color:var(--dim)}
+.stats b{font-family:var(--head);font-weight:800;font-size:2.2rem;color:var(--ink);margin-right:6px;font-variant-numeric:tabular-nums}
+.paper{position:relative;background:var(--panel);border:1.5px solid var(--line);border-radius:3px;padding:22px 26px;cursor:text}
+.view{height:calc(3 * 2.3rem);overflow:hidden;font-size:1.45rem;line-height:2.3rem}
+.inner{position:relative;transition:transform .12s ease-out}
+.w{white-space:pre;display:inline-block}
+.c{color:var(--dim)}
+.c.ok{color:var(--ink)}
+.c.bad{color:var(--bad);background:var(--badbg)}
+.c.cur{box-shadow:-2px 0 0 var(--accent);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{box-shadow:-2px 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.c.cur{animation:none}.inner{transition:none}}
+textarea{position:absolute;inset:0;width:100%;height:100%;opacity:0;resize:none;border:0;cursor:text}
+.blur-hint{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:color-mix(in srgb,var(--panel) 88%,transparent);font-size:1.1rem}
+.paper.blurred .blur-hint{display:flex}
+.hint{margin-top:14px;color:var(--dim);font-size:.95rem}
+kbd{font:inherit;border:1px solid var(--line);padding:0 6px;border-radius:2px}
+.result{display:none;background:var(--panel);border:1.5px solid var(--line);border-radius:3px;padding:28px}
+.result.show{display:block}
+.big{font-family:var(--head);font-weight:800;font-size:clamp(3.5rem,14vw,7rem);line-height:1;letter-spacing:-.04em}
+.big small{font-size:1.3rem;font-weight:500;letter-spacing:0;margin-left:10px;color:var(--dim)}
+.grid{display:flex;flex-wrap:wrap;gap:12px 36px;margin:20px 0;font-size:1.1rem}
+.grid span{color:var(--dim)}
+.again{background:var(--ink);color:var(--bg);border-color:var(--ink);padding:10px 22px;font-weight:700}
+.note{margin:0 0 20px;color:var(--accent);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Typewriter speed test</h1>
+    <div class="modes" role="group" aria-label="Test length">
+      <button data-d="15" aria-pressed="false">15s</button>
+      <button data-d="30" aria-pressed="true">30s</button>
+      <button data-d="60" aria-pressed="false">60s</button>
+    </div>
+  </header>
+
+  <section id="test">
+    <div class="stats" aria-live="off">
+      <div><b id="time">30</b>sec</div>
+      <div><b id="wpm">0</b>wpm</div>
+      <div><b id="acc">100</b>%</div>
+    </div>
+    <div class="paper" id="paper">
+      <div class="view" id="view"><div class="inner" id="inner"></div></div>
+      <textarea id="ta" aria-label="Type the text shown here" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+      <div class="blur-hint">Click here to keep typing</div>
+    </div>
+    <p class="hint">The clock starts when you type. <kbd>Tab</kbd> restarts with new text.</p>
+  </section>
+
+  <section class="result" id="result" aria-live="polite">
+    <p class="note" id="note"></p>
+    <div class="big"><span id="rWpm">0</span><small>words per minute</small></div>
+    <div class="grid">
+      <div><span>Accuracy</span> <b id="rAcc"></b></div>
+      <div><span>Correct characters</span> <b id="rOk"></b></div>
+      <div><span>Mistakes</span> <b id="rBad"></b></div>
+      <div><span>Best at this length</span> <b id="rBest"></b></div>
+    </div>
+    <button class="again" id="again">Type again</button>
+  </section>
+</main>
+
+<script>
+(function(){
+  var WORDS = ("the be of and a to in he have it that for they with as not on she at by this we you do but from or which one would all will there say who make when can more if no man out other so what time up go about than into could state only new year some take come these know see use get like then first any work now may such give over think most even find day also after way many must look before great back through long where much should well people down own just because good each those feel seem how high too place little world very still nature hand life old need real stay write sound again keep light open").split(" ");
+  var $ = function(id){return document.getElementById(id)};
+  var ta=$("ta"), paper=$("paper"), inner=$("inner"), view=$("view");
+  var dur=30, target="", chars=[], typed="", started=false, startT=0, timer=null, keys=0, errs=0, done=false, prevLen=0;
+
+  function bestGet(d){ try{ return parseInt(localStorage.getItem("tt-best-"+d),10)||0 }catch(e){ return 0 } }
+  function bestSet(d,v){ try{ localStorage.setItem("tt-best-"+d,String(v)) }catch(e){} }
+
+  function newTest(){
+    clearInterval(timer);
+    started=false; done=false; typed=""; prevLen=0; keys=0; errs=0;
+    var out=[]; for(var i=0;i<300;i++) out.push(WORDS[Math.floor(Math.random()*WORDS.length)]);
+    target=out.join(" ");
+    inner.innerHTML=""; chars=[];
+    var wi=0;
+    out.forEach(function(w,n){
+      var span=document.createElement("span"); span.className="w";
+      var text = n<out.length-1 ? w+" " : w;
+      for(var k=0;k<text.length;k++){
+        var c=document.createElement("span"); c.className="c"; c.textContent=text[k];
+        span.appendChild(c); chars.push(c);
+      }
+      inner.appendChild(span);
+    });
+    ta.value=""; inner.style.transform="translateY(0)";
+    $("time").textContent=dur; $("wpm").textContent="0"; $("acc").textContent="100";
+    $("result").classList.remove("show"); $("test").style.display="";
+    paint(); ta.focus();
+  }
+
+  function paint(){
+    var n=typed.length;
+    for(var i=0;i<chars.length;i++){
+      var cls="c";
+      if(i<n) cls+= typed[i]===target[i] ? " ok":" bad";
+      else if(i===n) cls+=" cur";
+      if(chars[i].className!==cls) chars[i].className=cls;
+      if(i>n+1 && i>n+2) { if(i>n+400) break; }
+    }
+    var cur=chars[Math.min(n,chars.length-1)];
+    var lh=view.clientHeight/3;
+    var top=cur.offsetTop;
+    inner.style.transform="translateY("+(-Math.max(0,top-lh))+"px)";
+  }
+
+  function stats(){
+    var ok=0; for(var i=0;i<typed.length;i++) if(typed[i]===target[i]) ok++;
+    var mins=Math.max((Date.now()-startT)/60000,1/600);
+    return {ok:ok, wpm:Math.round((ok/5)/mins), acc:keys? Math.max(0,Math.round(100*(keys-errs)/keys)):100};
+  }
+
+  function tick(){
+    var el=(Date.now()-startT)/1000, left=Math.max(0,dur-el);
+    $("time").textContent=Math.ceil(left);
+    var s=stats(); $("wpm").textContent=s.wpm; $("acc").textContent=s.acc;
+    if(left<=0) finish();
+  }
+
+  function finish(){
+    if(done) return; done=true; clearInterval(timer);
+    var el=Math.min(dur,(Date.now()-startT)/1000);
+    var s=stats();
+    var wpm=Math.round((s.ok/5)/(Math.max(el,1)/60));
+    var prev=bestGet(dur), isBest=wpm>prev;
+    if(isBest) bestSet(dur,wpm);
+    $("rWpm").textContent=wpm; $("rAcc").textContent=s.acc+"%";
+    $("rOk").textContent=s.ok; $("rBad").textContent=errs;
+    $("rBest").textContent=Math.max(wpm,prev)+" wpm";
+    $("note").textContent= isBest ? (prev? "New personal best.":"First score saved.") : "";
+    $("test").style.display="none"; $("result").classList.add("show");
+    $("again").focus();
+  }
+
+  ta.addEventListener("input", function(){
+    if(done) return;
+    var v=ta.value.replace(/\n/g,"");
+    if(v.length>target.length) v=v.slice(0,target.length);
+    if(!started && v.length>0){ started=true; startT=Date.now(); timer=setInterval(tick,200); }
+    for(var i=prevLen;i<v.length;i++){ keys++; if(v[i]!==target[i]) errs++; }
+    prevLen=v.length; typed=v; paint();
+    if(v.length>=target.length) finish();
+  });
+  ta.addEventListener("keydown", function(e){
+    if(e.key==="Tab"||e.key==="Escape"){ e.preventDefault(); newTest(); }
+    else if(e.key==="Enter"||e.key.indexOf("Arrow")===0){ e.preventDefault(); }
+  });
+  ta.addEventListener("paste", function(e){ e.preventDefault(); });
+  ta.addEventListener("focus", function(){ paper.classList.remove("blurred"); });
+  ta.addEventListener("blur", function(){ if(!done && started) paper.classList.add("blurred"); });
+  paper.addEventListener("click", function(){ ta.focus(); var l=ta.value.length; ta.setSelectionRange(l,l); });
+
+  document.querySelectorAll(".modes button").forEach(function(b){
+    b.addEventListener("click", function(){
+      dur=parseInt(b.dataset.d,10);
+      document.querySelectorAll(".modes button").forEach(function(x){ x.setAttribute("aria-pressed", x===b ? "true":"false"); });
+      newTest();
+    });
+  });
+  $("again").addEventListener("click", newTest);
+  document.addEventListener("keydown", function(e){
+    if(done && (e.key==="Tab"||e.key==="Enter")){ e.preventDefault(); newTest(); }
+  });
+  window.addEventListener("resize", paint);
+  newTest();
+})();
+</script>
+</body>
+</html>
