@@ -11,6 +11,10 @@ redis.on("error", (error) => console.error("Redis error:", error));
 async function start() {
   await redis.connect();
 
+  app.get("/logo.svg", (request, response) => {
+    response.sendFile("logo.svg", { root: __dirname });
+  });
+
   app.get("/", (request, response) => {
     response.sendFile("Typewriter Speed Test.html", { root: __dirname });
   });

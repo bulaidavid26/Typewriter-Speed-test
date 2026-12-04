@@ -91,5 +91,21 @@ jobs:
 
           ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" \
             -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
-            "$SSH_USER@$SSH_HOST" \
-            "sudo -n chown -R ubuntu:ubuntu '$DEPLOY_PATH' && git -C '$DEPLOY_PATH' switch main && git -C '$DEPLOY_PATH' pull --ff-only origin main && cd '$DEPLOY_PATH' && docker compose up -d --build --remove-orphans"
+            "$SSH_USER@$SSH_HOST" bash -s -- "$DEPLOY_PATH" <<'REMOTE'
+          set -euo pipefail
+
+          deploy_path="$1"
+          sudo -n chown -R ubuntu:ubuntu "$deploy_path"
+          git -C "$deploy_path" switch main
+          git -C "$deploy_path" pull --ff-only origin main
+          cd "$deploy_path"
+
+          if docker compose version >/dev/null 2>&1; then
+            docker compose up -d --build --remove-orphans
+          elif command -v docker-compose >/dev/null 2>&1; then
+            docker-compose up -d --build --remove-orphans
+          else
+            echo "Docker Compose is not installed on the deployment server" >&2
+            exit 127
+          fi
+          REMOTE
